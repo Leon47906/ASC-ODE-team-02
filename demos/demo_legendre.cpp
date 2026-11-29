@@ -33,7 +33,7 @@ int main() {
     for (int order = 0; order < max_order + 1; order++) {
       outfile << " " << base_value(p[order]) << " "
               << base_value(p[order].deriv()[0]) << " "
-              << p[order].deriv()[0].deriv()[0];
+              << base_value(p[order].deriv()[0].deriv()[0]);
     }
     outfile << std::endl;
   }
