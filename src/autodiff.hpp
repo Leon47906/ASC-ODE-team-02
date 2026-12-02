@@ -170,37 +170,21 @@ AutoDiff<N, T> operator/(const T &a, const AutoDiff<N, T> &b) {
   for (size_t i = 0; i < N; i++) {
     result.deriv()[i] = b.deriv()[i] * coeff;
   }
-  return result;
-}
 
-// sin and cos of doubles must still be found next to the AutoDiff versions
-using std::cos;
-using std::exp;
-using std::log;
-using std::sin;
+  // sin and cos of doubles must still be found next to the AutoDiff versions
+  using std::sin;
+  using std::cos;
+  using std::exp;
+  using std::log;
 
-// chain rule
-template <size_t N, typename T = double>
-AutoDiff<N, T> sin(const AutoDiff<N, T> &a) {
-  AutoDiff<N, T> result(sin(a.value()));
-  for (size_t i = 0; i < N; i++)
-    result.deriv()[i] = cos(a.value()) * a.deriv()[i];
-  return result;
-}
-
-template <size_t N, typename T = double>
-AutoDiff<N, T> cos(const AutoDiff<N, T> &a) {
-  AutoDiff<N, T> result(cos(a.value()));
-  for (size_t i = 0; i < N; i++)
-    result.deriv()[i] = -sin(a.value()) * a.deriv()[i];
-  return result;
-}
-
-template <size_t N, typename T = double>
-AutoDiff<N, T> exp(const AutoDiff<N, T> &a) {
-  AutoDiff<N, T> result(exp(a.value()));
-  for (size_t i = 0; i < N; i++) {
-    result.deriv()[i] = exp(a.value()) * a.deriv()[i];
+  // chain rule
+  template <size_t N, typename T = double>
+  AutoDiff<N, T> sin(const AutoDiff<N, T> &a)
+  {
+    AutoDiff<N, T> result(sin(a.value()));
+    for (size_t i = 0; i < N; i++)
+      result.deriv()[i] = cos(a.value()) * a.deriv()[i];
+    return result;
   }
   return result;
 }
@@ -211,8 +195,23 @@ AutoDiff<N, T> log(const AutoDiff<N, T> &a) {
   for (size_t i = 0; i < N; i++) {
     result.deriv()[i] = a.deriv()[i] / a.value();
   }
-  return result;
-}
+
+  template <size_t N, typename T = double> 
+  AutoDiff<N, T> exp(const AutoDiff<N, T> &a)
+  {
+    AutoDiff<N, T> result(exp(a.value()));
+    for (size_t i = 0; i < N; i++)
+      result.deriv()[i] = a.deriv()[i] * exp(a.value());
+    return result;
+  }
+
+  template <size_t N, typename T = double>
+  AutoDiff<N, T> log(const AutoDiff<N, T> &a)
+  {
+    AutoDiff<N, T> result(log(a.value()));
+    for (size_t i =0; i<N; i++)
+      result.deriv()[i] = a.deriv()[i] / a.value();
+  }
 
 } // namespace ASC_ode
 
