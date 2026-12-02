@@ -22,8 +22,8 @@ target_link_libraries (demo_autodiff PUBLIC nanoblas)
 add_executable (test_rc_circuit demos/test_rc_circuit.cpp)
 target_link_libraries(test_rc_circuit PUBLIC nanoblas)
 
-add_executable(demo_legendre demos/demo_legendre.cpp)
-target_link_libraries(demo_legendre PUBLIC nanoblas)
+add_executable(demo_legendre_2derivatives demos/demo_legendre_2derivatives.cpp)
+target_link_libraries(demo_legendre_2derivatives PUBLIC nanoblas)
 
 add_executable(demo_pendulum demos/demo_pendulum.cpp)
 target_link_libraries(demo_pendulum PUBLIC nanoblas)
