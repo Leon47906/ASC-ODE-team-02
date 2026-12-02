@@ -22,5 +22,14 @@ target_link_libraries (demo_autodiff PUBLIC nanoblas)
 add_executable (test_rc_circuit demos/test_rc_circuit.cpp)
 target_link_libraries(test_rc_circuit PUBLIC nanoblas)
 
+add_executable(demo_legendre_2derivatives demos/demo_legendre_2derivatives.cpp)
+target_link_libraries(demo_legendre_2derivatives PUBLIC nanoblas)
+
+add_executable(demo_pendulum demos/demo_pendulum.cpp)
+target_link_libraries(demo_pendulum PUBLIC nanoblas)
+
 add_executable (test_convergence demos/mass_spring_convergence.cpp)
 target_link_libraries (test_convergence PUBLIC nanoblas Catch2::Catch2WithMain)
+
+add_executable(test_autodiff demos/test_autodiff.cpp)
+target_link_libraries(test_autodiff PUBLIC nanoblas Catch2::Catch2WithMain)
