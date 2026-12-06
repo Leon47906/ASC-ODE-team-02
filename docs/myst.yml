@@ -9,7 +9,7 @@ project:
   toc:
     - file: intro.md
     # add more pages of your user manual here, e.g.
-    # - file: timesteppers.md
+    - file: timesteppers.md
 
 site:
   template: book-theme
