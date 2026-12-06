@@ -132,5 +132,5 @@ CrankNicolson stepper(rhs);
 ## Explicit versus implicit methods
 
 Explicit methods (`ExplicitEuler`, `ImprovedEuler`) only need evaluations of $f$ and are cheap per step.
-Implicit methods (`ImplicitEuler`, `CrankNicolson`) have to solve a nonlinear equation in every step with Newton's method, which also needs the derivative of $f$.
+Implicit methods (`ImplicitEuler`, `CrankNicolson`) have to solve a potentially nonlinear equation in every step with Newton's method, which also needs the derivative of $f$.
 In return, they are more stable, which is important for stiff problems.
