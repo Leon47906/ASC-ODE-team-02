@@ -1,14 +1,15 @@
-// #include <catch2/catch_approx.hpp>
-// #include <catch2/catch_test_macros.hpp>
+#include <catch2/catch_approx.hpp>
+#include <catch2/catch_test_macros.hpp>
 
 #include "matrix.hpp"
 #include "nonlinfunc.hpp"
 #include "vector.hpp"
 #include <Newton.hpp>
 #include <autodiff.hpp>
-#include <cstddef>
+#include <cmath>
 #include <implicitRK.hpp>
-#include <iostream>
+#include <memory>
+#include <numbers>
 #include <vector>
 
 using namespace ASC_ode;
@@ -37,12 +38,37 @@ public:
   };
 };
 
-int main(int argc, char *argv[]) {
-  auto lp = LegendrePolynomialAD(2);
-  Vector<double> x{1.0}, f(1);
-  Matrix<double> df(1, 1);
-  lp.evaluate(x, f);
-  lp.evaluateDeriv(x, df);
-  std::cout << "f: " << f << " df: " << df << std::endl;
-  return 0;
+void GaussPoints(VectorView<double>& x) {
+  int n = x.size();
+  auto lp = std::make_shared<LegendrePolynomialAD>(n);
+  Vector<double> temp(1);
+  for (int j = 0; j < n; j++) {
+    temp[0] = -cos(std::numbers::pi * (j + 0.75) / (n + 0.5));
+    NewtonSolver(lp, temp);
+    x[j] = (temp[0] + 1.0) / 2.0;
+  }
+}
+
+using Catch::Approx;
+
+Approx approx(double v) { return Approx(v).epsilon(1e-12).margin(1e-12); }
+
+TEST_CASE("gauss points") {
+  SECTION("2nd order") {
+    Vector<double> x(2), xtest(2), w(2);
+    GaussPoints(x);
+    GaussLegendre(xtest, w);
+    for (int i = 0; i < 2; i++) {
+      CHECK(x(i) == approx(xtest(i)));
+    }
+  }
+
+  SECTION("3rd order") {
+    Vector<double> x(3), xtest(3), w(3);
+    GaussPoints(x);
+    GaussLegendre(xtest, w);
+    for (int i = 0; i < 3; i++) {
+      CHECK(x(i) == approx(xtest(i)));
+    }
+  }
 }

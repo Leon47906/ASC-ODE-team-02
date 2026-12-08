@@ -3,8 +3,6 @@ project(ASC_ode)
 
 set (CMAKE_CXX_STANDARD 20)
 
-set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-
 include_directories(src nanoblas/src)
 
 add_subdirectory (nanoblas)
@@ -40,4 +38,4 @@ add_executable(test_butcher_tableau demos/test_butcher_tableaus.cpp)
 target_link_libraries(test_butcher_tableau PUBLIC nanoblas Catch2::Catch2WithMain)
 
 add_executable(test_gauss_legendre ./demos/test_gauss_legendre.cpp)
-target_link_libraries(test_gauss_legendre PUBLIC nanoblas)
+target_link_libraries(test_gauss_legendre PUBLIC nanoblas Catch2::Catch2WithMain)
