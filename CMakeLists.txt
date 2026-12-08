@@ -38,3 +38,6 @@ target_link_libraries(test_autodiff PUBLIC nanoblas Catch2::Catch2WithMain)
 
 add_executable(test_butcher_tableau demos/test_butcher_tableaus.cpp)
 target_link_libraries(test_butcher_tableau PUBLIC nanoblas Catch2::Catch2WithMain)
+
+add_executable(test_gauss_legendre ./demos/test_gauss_legendre.cpp)
+target_link_libraries(test_gauss_legendre PUBLIC nanoblas)

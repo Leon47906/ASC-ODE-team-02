@@ -352,7 +352,7 @@ template <typename T> void LegendrePolynomials(int n, T x, std::vector<T> &p) {
     return;
   }
   p[1] = x;
-  for (int k = 2; k < n; k++) {
+  for (int k = 2; k <= n; k++) {
     p[k] = T(2 * k - 1) / T(k) * x * p[k - 1] - T(k - 1) / T(k) * p[k - 2];
   }
 }
