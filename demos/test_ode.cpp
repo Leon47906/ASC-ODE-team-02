@@ -1,16 +1,15 @@
-#include <iostream>
 #include <fstream>
+#include <iostream>
 #include <numbers>
 
+#include <explicitRK.hpp>
+#include <implicitRK.hpp>
 #include <nonlinfunc.hpp>
 #include <timestepper.hpp>
-#include <implicitRK.hpp>
 
 using namespace ASC_ode;
 
-
-class MassSpring : public NonlinearFunction
-{
+class MassSpring : public NonlinearFunction {
 private:
   double mass;
   double stiffness;
@@ -20,29 +19,26 @@ public:
 
   size_t dimX() const override { return 2; }
   size_t dimF() const override { return 2; }
-  
-  void evaluate (VectorView<double> x, VectorView<double> f) const override
-  {
+
+  void evaluate(VectorView<double> x, VectorView<double> f) const override {
     f(0) = x(1);
-    f(1) = -stiffness/mass*x(0);
+    f(1) = -stiffness / mass * x(0);
   }
-  
-  void evaluateDeriv (VectorView<double> x, MatrixView<double> df) const override
-  {
+
+  void evaluateDeriv(VectorView<double> x,
+                     MatrixView<double> df) const override {
     df = 0.0;
-    df(0,1) = 1;
-    df(1,0) = -stiffness/mass;
+    df(0, 1) = 1;
+    df(1, 0) = -stiffness / mass;
   }
 };
 
-
-int main()
-{
-  double tend = 4*std::numbers::pi;
+int main() {
+  double tend = 4 * std::numbers::pi;
   int steps = 100;
-  double tau = tend/steps;
+  double tau = tend / steps;
 
-  Vector<> y = { 1, 0 };  // initializer list
+  Vector<> y = {1, 0}; // initializer list
   auto rhs = std::make_shared<MassSpring>(1.0, 1.0);
 
   // choose one of the time-stepping methods:
@@ -54,8 +50,11 @@ int main()
   // ImplicitRungeKutta stepper(rhs, Gauss2a, Gauss2b, Gauss2c);
 
   // 3-stage Gauss-Legendre, points tabulated, compute a and b
-  auto [Gauss3a,Gauss3b] = computeABfromC (Gauss3c);
-  ImplicitRungeKutta stepper(rhs, Gauss3a, Gauss3b, Gauss3c);
+  // auto [Gauss3a, Gauss3b] = computeABfromC(Gauss3c);
+  // ImplicitRungeKutta stepper(rhs, Gauss3a, Gauss3b, Gauss3c);
+
+  // RK4
+  ExplicitRungeKutta stepper(rhs, RK4a, RK4b, RK4c);
 
   /*
   // Gauss-Legendre of arbitrary order
@@ -75,16 +74,14 @@ int main()
   ImplicitRungeKutta stepper(rhs, a, b, c);
   */
 
-
-  std::ofstream outfile ("output_test_ode.txt");
+  std::ofstream outfile("output_test_ode.txt");
   std::cout << 0.0 << "  " << y(0) << " " << y(1) << std::endl;
   outfile << 0.0 << "  " << y(0) << " " << y(1) << std::endl;
 
-  for (int i = 0; i < steps; i++)
-  {
-     stepper.doStep(tau, y);
+  for (int i = 0; i < steps; i++) {
+    stepper.doStep(tau, y);
 
-     std::cout << (i+1) * tau << "  " << y(0) << " " << y(1) << std::endl;
-     outfile << (i+1) * tau << "  " << y(0) << " " << y(1) << std::endl;
+    std::cout << (i + 1) * tau << "  " << y(0) << " " << y(1) << std::endl;
+    outfile << (i + 1) * tau << "  " << y(0) << " " << y(1) << std::endl;
   }
 }
