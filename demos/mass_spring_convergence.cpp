@@ -1,3 +1,4 @@
+#include "explicitRK.hpp"
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
@@ -78,7 +79,10 @@ TEST_CASE("Convergence order of one-step methods", "[convergence]") {
       Case{"ImplicitEuler",
            [](auto rhs) { return std::make_unique<ImplicitEuler>(rhs); }, 1.0},
       Case{"CrankNicolson",
-           [](auto rhs) { return std::make_unique<CrankNicolson>(rhs); }, 2.0});
+           [](auto rhs) { return std::make_unique<CrankNicolson>(rhs); }, 2.0},
+      Case{"RK4",
+           [](auto rhs) { return std::make_unique<ExplicitRungeKutta>(rhs, RK4a, RK4b, RK4c); }, 4.0}
+  );
 
   double tend = 2 * std::numbers::pi;
   std::vector<double> errs;

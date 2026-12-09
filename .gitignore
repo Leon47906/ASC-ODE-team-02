@@ -41,3 +41,5 @@ demos/output*.txt
 vcpkg-configuration.json
 vcpkg.json
 vcpkg_installed
+compile_commands.json
+nanoblas
