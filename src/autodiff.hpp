@@ -85,6 +85,11 @@ auto operator+(T a, const AutoDiff<N, T> &b) {
 }
 
 template <size_t N, typename T = double>
+auto operator+(const AutoDiff<N, T> &a, T b) {
+  return a + AutoDiff<N, T>(b);
+}
+
+template <size_t N, typename T = double>
 AutoDiff<N, T> operator-(const AutoDiff<N, T> &a, const AutoDiff<N, T> &b) {
   AutoDiff<N, T> result(a.value() - b.value());
   for (size_t i = 0; i < N; i++)
@@ -95,6 +100,11 @@ AutoDiff<N, T> operator-(const AutoDiff<N, T> &a, const AutoDiff<N, T> &b) {
 template <size_t N, typename T = double>
 auto operator-(T a, const AutoDiff<N, T> &b) {
   return AutoDiff<N, T>(a) - b;
+}
+
+template <size_t N, typename T = double>
+auto operator-(const AutoDiff<N, T> &a, T b) {
+  return a - AutoDiff<N, T>(b);
 }
 
 // unary minus
@@ -211,6 +221,18 @@ AutoDiff<N, T> log(const AutoDiff<N, T> &a) {
   for (size_t i = 0; i < N; i++) {
     result.deriv()[i] = a.deriv()[i] / a.value();
   }
+  return result;
+}
+
+inline double sqrt_ad(double x) { return std::sqrt(x); }
+
+template <size_t N, typename T = double>
+AutoDiff<N, T> sqrt_ad(const AutoDiff<N, T> &a) {
+  const T s = sqrt_ad(a.value());
+  const T inv = checked_inverse(T(2) * s); // 1 / (2 sqrt(a))
+  AutoDiff<N, T> result(s);
+  for (size_t i = 0; i < N; i++)
+    result.deriv()[i] = a.deriv()[i] * inv;
   return result;
 }
 
