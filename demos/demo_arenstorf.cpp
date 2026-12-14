@@ -61,14 +61,14 @@ int main() {
   Vector<> y{0.994, 0, 0, -2.0015851063790825};
   auto rhs = std::make_shared<ArenstorfAD>(mu);
 
-  // low order: Legendre Gauss 2 (order 2)
+  // low order: Radau IIA, 2 stages, (order 3)
   auto low =
-      std::make_shared<ImplicitRungeKutta>(rhs, Gauss2a, Gauss2b, Gauss2c);
-
-  // high order: Radau IIA, 2 stages, order 3
-  auto high =
       std::make_shared<ImplicitRungeKutta>(rhs, Radau2a, Radau2b, Radau2c);
 
+  // high order: Legendre Gauss 2 (order 4)
+  auto high =
+      std::make_shared<ImplicitRungeKutta>(rhs, Gauss2a, Gauss2b, Gauss2c);
+      
   // the error estimate belongs to the lower method, so order = 2
   PairEmbeddedTimeStepper stepper(rhs, low, high, 2);
   stepper.setTolerances(1e-6, 1e-4); // atol, rtol

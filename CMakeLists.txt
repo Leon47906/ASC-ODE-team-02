@@ -32,6 +32,9 @@ target_link_libraries(demo_vanderpol PUBLIC nanoblas)
 add_executable(demo_arenstorf demos/demo_arenstorf.cpp)
 target_link_libraries(demo_arenstorf PUBLIC nanoblas)
 
+add_executable(demo_chem demos/demo_chem.cpp)
+target_link_libraries(demo_chem PUBLIC nanoblas)
+
 add_executable (test_convergence demos/mass_spring_convergence.cpp)
 target_link_libraries (test_convergence PUBLIC nanoblas Catch2::Catch2WithMain)
 

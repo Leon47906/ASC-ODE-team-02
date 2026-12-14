@@ -96,15 +96,15 @@ public:
   }
 };
 
-class ErrorEstimatingStepper : public TimeStepper {
+class ErrorEstimatingStepper {
 protected:
   double m_atol = 1e-8, m_rtol = 1e-6;
   int m_low_order;
 
 public:
-  ErrorEstimatingStepper(std::shared_ptr<NonlinearFunction> rhs, int order)
-      : TimeStepper(rhs), m_low_order(order) {}
-  // advances y by tau, returns the estimated local error
+  ErrorEstimatingStepper(int order) : m_low_order(order) {}
+  virtual ~ErrorEstimatingStepper() = default;
+
   double ErrEst(VectorView<double> ylow, VectorView<double> yhigh,
                 VectorView<double> yold) {
     double sum = 0;
@@ -118,10 +118,6 @@ public:
     return std::sqrt(sum / d);
   }
   virtual double doStepWithError(double tau, VectorView<double> y) = 0;
-  void doStep(double tau, VectorView<double> y) override {
-    doStepWithError(tau, y);
-  }
-  // order p of the method used for the error estimate
   int order() const { return m_low_order; }
   void setTolerances(double atol, double rtol) {
     m_atol = atol;
@@ -129,7 +125,8 @@ public:
   }
 };
 
-class PairEmbeddedTimeStepper : public ErrorEstimatingStepper {
+class PairEmbeddedTimeStepper : public TimeStepper,
+                                public ErrorEstimatingStepper {
   std::shared_ptr<TimeStepper> m_low, m_high;
   Vector<> m_ylow, m_yhigh;
 
@@ -137,8 +134,8 @@ public:
   PairEmbeddedTimeStepper(std::shared_ptr<NonlinearFunction> rhs,
                           std::shared_ptr<TimeStepper> low,
                           std::shared_ptr<TimeStepper> high, int order)
-      : ErrorEstimatingStepper(rhs, order), m_low(low), m_high(high),
-        m_ylow(rhs->dimX()), m_yhigh(rhs->dimX()) {};
+      : TimeStepper(rhs), ErrorEstimatingStepper(order), m_low(low),
+        m_high(high), m_ylow(rhs->dimX()), m_yhigh(rhs->dimX()) {};
   // advances y by tau, returns the estimated local error
   double doStepWithError(double tau, VectorView<double> y) override {
     m_ylow = y;
@@ -149,43 +146,14 @@ public:
     y = m_yhigh;
     return e;
   };
-};
-
-class EmbeddedExplicitRK : public ErrorEstimatingStepper {
-  Matrix<> m_a;
-  Vector<> m_b, m_bhat, m_c;
-  Vector<> m_k, m_ytmp, m_ylow;
-  int m_stages, m_n;
-
-public:
-  EmbeddedExplicitRK(std::shared_ptr<NonlinearFunction> rhs, int order,
-                     const Matrix<> &a, const Vector<> &b, const Vector<> &bhat,
-                     const Vector<> &c)
-      : ErrorEstimatingStepper(rhs, order), m_a(a), m_b(b), m_bhat(bhat),
-        m_c(c), m_stages(c.size()), m_n(rhs->dimX()),
-        m_k(c.size() * rhs->dimX()), m_ytmp(rhs->dimX()),
-        m_ylow(rhs->dimX()) {};
-
-  double doStepWithError(double tau, VectorView<double> y) override {
-    for (int j = 0; j < m_stages; j++) {
-      m_ytmp = y;
-      for (int l = 0; l < j; l++) {
-        m_ytmp += tau * m_a(j, l) * m_k.range(l * m_n, (l + 1) * m_n);
-      }
-      m_rhs->evaluate(m_ytmp, m_k.range(j * m_n, (j + 1) * m_n));
-    }
-    m_ylow = y;
-    m_ytmp = y;
-    for (int j = 0; j < m_stages; j++) {
-      auto kj = m_k.range(j * m_n, (j + 1) * m_n);
-      m_ylow += tau * m_bhat(j) * kj;
-      y += tau * m_b(j) * kj;
-    }
-    return ErrEst(m_ylow, y, m_ytmp);
+  void doStep(double tau, VectorView<double> y) override {
+    doStepWithError(tau, y);
   }
 };
 
-inline void
+struct AdaptiveStats { size_t naccept = 0, ndecline = 0; };
+
+inline AdaptiveStats
 SolveODE_Adaptive(ErrorEstimatingStepper &stepper, double tend, double tau,
                   double tol, VectorView<double> y,
                   std::function<void(double, VectorView<double>)> callback) {
@@ -233,9 +201,7 @@ SolveODE_Adaptive(ErrorEstimatingStepper &stepper, double tend, double tau,
     }
     tau *= fac;
   }
-
-  std::cout << "accepted: " << naccept << ", declined: " << ndecline
-            << std::endl;
+  return {naccept, ndecline};
 }
 } // namespace ASC_ode
 
