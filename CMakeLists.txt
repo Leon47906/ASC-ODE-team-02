@@ -7,13 +7,11 @@ include_directories(src nanoblas/src)
 
 add_subdirectory (nanoblas)
 
-<<<<<<< HEAD
 find_package(Catch2 3 REQUIRED)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-=======
+
 add_subdirectory (mechsystem)
->>>>>>> origin/Newmark
 
 add_executable (test_ode demos/test_ode.cpp)
 target_link_libraries (test_ode PUBLIC nanoblas)
