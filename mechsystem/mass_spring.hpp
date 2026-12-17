@@ -7,7 +7,6 @@
 #include <cstddef>
 #include <nonlinfunc.hpp>
 #include <timestepper.hpp>
-#include <type_traits>
 #include <vector>
 
 using namespace ASC_ode;
@@ -161,12 +160,24 @@ public:
     evaluateT<double>(x, f);
   }
 
-  void evaluateDerivAD(VectorView<double> x, MatrixView<double> df) const {
-    constexpr size_t N = 2 * D + 1;
-    using AD = AutoDiff<N>;
-  }
+  virtual void evaluateDeriv(VectorView<double> x,
+                             MatrixView<double> df) const override {
+    using AD = AutoDiff<1>;
+    size_t n = dimX();
+    Vector<AD> x_ad(n), f_ad(n);
 
-  template <typename T> void evaluateT(VectorView<T> x, VectorView<T> f) {
+    for (size_t i = 0; i < n; i++) {
+      for (size_t j = 0; j < n; j++)
+        x_ad(j) = AD(x(j)); // all inputs are constants (zero derivative) ...
+      x_ad(i) = Variable<0>(x(i)); // ... except entry i, the seed
+
+      evaluateT<AD>(x_ad, f_ad); // once per column, outside the j loop
+
+      for (size_t r = 0; r < n; r++)
+        df(r, i) = f_ad(r).deriv()[0];
+    }
+  }
+  template <typename T> void evaluateT(VectorView<T> x, VectorView<T> f) const {
     f = 0.0;
 
     size_t nm = mss.masses().size();
@@ -185,7 +196,7 @@ public:
 
     for (auto spring : mss.springs()) {
       auto [c1, c2] = spring.connectors;
-      Vec<D> p1, p2;
+      Vec<D, T> p1, p2;
       if (c1.type == Connector::FIX)
         p1 = mss.fixes()[c1.nr].pos;
       else
@@ -195,8 +206,10 @@ public:
       else
         p2 = xmat.row(c2.nr);
 
-      double force = spring.stiffness * (norm(p1 - p2) - spring.length);
-      Vec<D> dir12 = 1.0 / norm(p1 - p2) * (p2 - p1);
+      Vec<D, T> d = p2 - p1;
+      T len = sqrt_ad(dot(d, d));
+      T force = spring.stiffness * (len - spring.length);
+      Vec<D, T> dir12 = 1.0 / len * d;
       if (c1.type == Connector::MASS)
         fmat.row(c1.nr) += force * dir12;
       if (c2.type == Connector::MASS)
@@ -206,7 +219,7 @@ public:
     for (size_t k = 0; k < nc; k++) {
       DistanceConstraint dc = mss.constraints()[k];
       auto [c1, c2] = dc.connectors;
-      Vec<D> p1, p2;
+      Vec<D, T> p1, p2;
       if (c1.type == Connector::FIX)
         p1 = mss.fixes()[c1.nr].pos;
       else
@@ -216,7 +229,7 @@ public:
       else
         p2 = xmat.row(c2.nr);
 
-      Vec<D> dir12 = p2 - p1;
+      Vec<D, T> dir12 = p2 - p1;
       // c = 1/2 (dir12^2-L^2)
       // grad_p1 g = -dir12, grad_p2 g = dir12
       if (c1.type == Connector::MASS)
@@ -230,9 +243,8 @@ public:
     for (size_t i = 0; i < nm; i++)
       fmat.row(i) *= 1.0 / mss.masses()[i].mass;
   }
-
-  virtual void evaluateDeriv(VectorView<double> x,
-                             MatrixView<double> df) const override {
+  void evaluateDerivNumerical(VectorView<double> x,
+                              MatrixView<double> df) const {
 
     // numerical differentiation, the exact derivative is an exercise
     double eps = 1e-8;

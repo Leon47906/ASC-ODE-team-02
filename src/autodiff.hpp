@@ -1,6 +1,7 @@
 #ifndef AUTODIFF_HPP
 #define AUTODIFF_HPP
 
+#include "vector.hpp"
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -50,6 +51,32 @@ public:
   T value() const { return m_val; }
   std::array<T, N> &deriv() { return m_deriv; }
   const std::array<T, N> &deriv() const { return m_deriv; }
+
+  AutoDiff &operator+=(const AutoDiff<N, T> &b) {
+    m_val += b.m_val;
+    for (size_t i = 0; i < N; i++)
+      m_deriv[i] += b.m_deriv[i];
+    return *this;
+  }
+
+  AutoDiff &operator-=(const AutoDiff<N, T> &b) {
+    m_val -= b.m_val;
+    for (size_t i = 0; i < N; i++)
+      m_deriv[i] -= b.m_deriv[i];
+    return *this;
+  }
+
+  AutoDiff &operator*=(const AutoDiff<N, T> &b) {
+    const T old_val = m_val;
+    const auto old_deriv = m_deriv;
+
+    m_val = old_val * b.m_val;
+
+    for (size_t i = 0; i < N; i++)
+      m_deriv[i] = old_deriv[i] * b.m_val + old_val * b.m_deriv[i];
+
+    return *this;
+  }
 };
 
 template <size_t N, typename T = double>
@@ -129,6 +156,24 @@ AutoDiff<N, T> operator*(const double &a, const AutoDiff<N, T> &b) {
     result.deriv()[i] = a * b.deriv()[i];
   }
   return result;
+}
+
+using nanoblas::Vec;
+
+template <size_t S, size_t N, typename T = double>
+Vec<S, AutoDiff<N, T>> operator*(const Vec<S, AutoDiff<N, T>> &a_vec,
+                                 const AutoDiff<N, T> &b) {
+  Vec<S, AutoDiff<N, T>> result;
+  for (size_t j = 0; j < S; j++) {
+    result(j) = a_vec(j) * b;
+  }
+  return result;
+}
+
+template <size_t S, size_t N, typename T = double>
+Vec<S, AutoDiff<N, T>> operator*(const AutoDiff<N, T> &a,
+                                 const Vec<S, AutoDiff<N, T>> &b_vec) {
+  return b_vec * a;
 }
 
 // innermost scalar: just return it
