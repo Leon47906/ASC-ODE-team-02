@@ -1,3 +1,4 @@
+#include <memory>
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
 #include <pybind11/stl_bind.h>
@@ -6,6 +7,7 @@
 #include "Newmark.hpp"
 #include "mass_spring.hpp"
 #include "nonlinfunc.hpp"
+#include "vector.hpp"
 
 namespace py = pybind11;
 
@@ -135,22 +137,36 @@ PYBIND11_MODULE(mass_spring, m) {
              return std::vector<double>(x);
            })
 
-      .def("simulate", [](MassSpringSystem<3> &mss, double tend, size_t steps) {
-        size_t np = 3 * mss.masses().size();
-        size_t n = np + mss.constraints().size();
-        Vector<> x(n);
-        Vector<> dx(n);
-        Vector<> ddx(n);
-        x = 0.0;
-        dx = 0.0;
-        ddx = 0.0;
-        mss.getState(x.range(0, np), dx.range(0, np), ddx.range(0, np));
+      .def("simulate",
+           [](MassSpringSystem<3> &mss, double tend, size_t steps) {
+             size_t np = 3 * mss.masses().size();
+             size_t n = np + mss.constraints().size();
+             Vector<> x(n), dx(n), ddx(n);
+             x = 0.0;
+             dx = 0.0;
+             ddx = 0.0;
+             mss.getState(x.range(0, np), dx.range(0, np), ddx.range(0, np));
 
-        auto mss_func = std::make_shared<MSS_Function<3>>(mss);
-        auto mass = std::make_shared<Projector>(n, 0, np);
+             auto mss_func = std::make_shared<MSS_Function<3>>(mss);
+             auto mass = std::make_shared<Projector>(n, 0, np);
 
-        SolveODE_Alpha(tend, steps, 0.8, x, dx, ddx, mss_func, mass);
+             SolveODE_Alpha(tend, steps, 0.8, x, dx, ddx, mss_func, mass);
 
-        mss.setState(x.range(0, np), dx.range(0, np), ddx.range(0, np));
-      });
+             mss.setState(x.range(0, np), dx.range(0, np), ddx.range(0, np));
+           })
+      .def("simulate_verlet",
+           [](MassSpringSystem<3> &mss, double tend, size_t steps) {
+             if (mss.constraints().size() > 0)
+               throw std::invalid_argument(
+                   "Verlet does not support distance constraints");
+
+             size_t n = 3 * mss.masses().size();
+             Vector<> x(n), dx(n), ddx(n);
+             mss.getState(x, dx, ddx);
+             auto mss_func = std::make_shared<MSS_Function<3>>(mss);
+             SolveODE_Verlet(tend, steps, x, dx, mss_func);
+             mss_func->evaluate(x, ddx);
+
+             mss.setState(x, dx, ddx);
+           });
 }
