@@ -5,12 +5,14 @@
 
 #include "mass_spring.hpp"
 #include "Newmark.hpp"
+#include "nonlinfunc.hpp"
 
 namespace py = pybind11;
 
 PYBIND11_MAKE_OPAQUE(std::vector<Mass<3>>);
 PYBIND11_MAKE_OPAQUE(std::vector<Fix<3>>);
 PYBIND11_MAKE_OPAQUE(std::vector<Spring>);
+PYBIND11_MAKE_OPAQUE(std::vector<DistanceConstraint>);
 
 PYBIND11_MODULE(mass_spring, m) {
     m.doc() = "mass-spring-system simulator"; 
@@ -73,10 +75,19 @@ PYBIND11_MODULE(mass_spring, m) {
                              [](Spring & s) { return s.connectors; })
       ;
 
-    
+    py::class_<DistanceConstraint> (m, "DistanceConstraint")
+      .def(py::init<double, std::array<Connector,2>>())
+      .def_property_readonly("connectors",
+                         [](DistanceConstraint & c) { return c.connectors; })
+      .def_property_readonly("length",
+                         [](DistanceConstraint & c) { return c.length; })
+      ;
+
+
     py::bind_vector<std::vector<Mass<3>>>(m, "Masses3d");
     py::bind_vector<std::vector<Fix<3>>>(m, "Fixes3d");
-    py::bind_vector<std::vector<Spring>>(m, "Springs");        
+    py::bind_vector<std::vector<Spring>>(m, "Springs");       
+    py::bind_vector<std::vector<DistanceConstraint>>(m, "DistanceConstraints"); 
     
     
     py::class_<MassSpringSystem<2>> (m, "MassSpringSystem2d")
@@ -97,9 +108,11 @@ PYBIND11_MODULE(mass_spring, m) {
       .def("add", [](MassSpringSystem<3> & mss, Mass<3> m) { return mss.addMass(m); })
       .def("add", [](MassSpringSystem<3> & mss, Fix<3> f) { return mss.addFix(f); })
       .def("add", [](MassSpringSystem<3> & mss, Spring s) { return mss.addSpring(s); })
+      .def("add", [](MassSpringSystem<3> & mss, DistanceConstraint dc) { return mss.addConstraint(dc); })
       .def_property_readonly("masses", [](MassSpringSystem<3> & mss) -> auto& { return mss.masses(); })
       .def_property_readonly("fixes", [](MassSpringSystem<3> & mss) -> auto& { return mss.fixes(); })
       .def_property_readonly("springs", [](MassSpringSystem<3> & mss) -> auto& { return mss.springs(); })
+      .def_property_readonly("constraints", [](MassSpringSystem<3> & mss) -> auto& { return mss.constraints(); })
       .def("__getitem__", [](MassSpringSystem<3> & mss, Connector & c) {
         if (c.type==Connector::FIX) return py::cast(mss.fixes()[c.nr]);
         else return py::cast(mss.masses()[c.nr]);
@@ -114,17 +127,22 @@ PYBIND11_MODULE(mass_spring, m) {
       })
 
       .def("simulate", [](MassSpringSystem<3> & mss, double tend, size_t steps) {
-        Vector<> x(3*mss.masses().size());
-        Vector<> dx(3*mss.masses().size());
-        Vector<> ddx(3*mss.masses().size());
-        mss.getState (x, dx, ddx);
+        size_t np = 3*mss.masses().size();
+        size_t n  = np + mss.constraints().size();
+        Vector<> x(n);
+        Vector<> dx(n);
+        Vector<> ddx(n);
+        x = 0.0;
+        dx = 0.0;
+        ddx = 0.0;
+        mss.getState (x.range(0, np), dx.range(0, np), ddx.range(0, np));
 
         auto mss_func = std::make_shared<MSS_Function<3>> (mss);
-        auto mass = std::make_shared<IdentityFunction> (x.size());
+        auto mass = std::make_shared<Projector>(n, 0, np);
 
         SolveODE_Alpha(tend, steps, 0.8, x, dx, ddx, mss_func, mass);
 
-        mss.setState (x, dx, ddx);  
+        mss.setState (x.range(0, np), dx.range(0, np), ddx.range(0, np));  
     });
 
 
